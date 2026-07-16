@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import HomeScreen from '../screens/HomeScreen';
 import ExploreScreen from '../screens/ExploreScreen';
+import ExperienceDetailScreen from '../screens/ExperienceDetailScreen';
 import BookingsScreen from '../screens/BookingsScreen';
 import SavedScreen from '../screens/SavedScreen';
 import ProfileScreen from '../screens/ProfileScreen';
@@ -34,20 +35,12 @@ function MainTabs() {
           }
           return <Ionicons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: '#2563eb',
+        tabBarActiveTintColor: '#f97316',
         tabBarInactiveTintColor: '#9ca3af',
-        headerShown: true,
-        headerStyle: {
-          backgroundColor: '#2563eb',
-        },
-        headerTintColor: '#fff',
-        headerTitleStyle: {
-          fontWeight: 'bold',
-        },
-        tabBarStyle: {
-          paddingBottom: 4,
-          height: 60,
-        },
+        headerStyle: { backgroundColor: '#ffffff' },
+        headerTintColor: '#111827',
+        headerTitleStyle: { fontWeight: 'bold', color: '#f97316' },
+        tabBarStyle: { paddingBottom: 4, height: 100, borderTopColor: '#f3f4f6' },
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
@@ -60,7 +53,7 @@ function MainTabs() {
 }
 
 export default function AppNavigator() {
-  const { isAuthenticated, loading } = useAuth();
+  const { user, loading } = useAuth();
 
   if (loading) {
     return null;
@@ -69,10 +62,13 @@ export default function AppNavigator() {
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {!isAuthenticated ? (
+        {!user ? (
           <Stack.Screen name="Auth" component={AuthScreen} />
         ) : (
-          <Stack.Screen name="Main" component={MainTabs} />
+          <>
+            <Stack.Screen name="Main" component={MainTabs} />
+            <Stack.Screen name="ExperienceDetail" component={ExperienceDetailScreen} />
+          </>
         )}
       </Stack.Navigator>
     </NavigationContainer>

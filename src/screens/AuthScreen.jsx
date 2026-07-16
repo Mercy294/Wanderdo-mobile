@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -10,44 +10,46 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
-} from 'react-native';
-import { useAuth } from '../context/AuthContext';
-import { Ionicons } from '@expo/vector-icons';
+} from "react-native";
+import { useAuth } from "../context/AuthContext";
+import { Ionicons } from "@expo/vector-icons";
 
 function AuthScreen() {
   const [isLogin, setIsLogin] = useState(true);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { login, register } = useAuth();
+  const { signIn, signUp } = useAuth();
 
   const handleSubmit = async () => {
     if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+      Alert.alert("Error", "Please fill in all fields");
       return;
     }
 
     if (!isLogin && !name) {
-      Alert.alert('Error', 'Please enter your name');
+      Alert.alert("Error", "Please enter your name");
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
+      Alert.alert("Error", "Password must be at least 6 characters");
       return;
     }
 
     setLoading(true);
     try {
       if (isLogin) {
-        await login(email, password);
+        const { error } = await signIn(email, password);
+        if (error) Alert.alert("Error", error);
       } else {
-        await register(name, email, password);
+        const { error } = await signUp(email, password, name);
+        if (error) Alert.alert("Error", error);
       }
     } catch (error) {
-      Alert.alert('Error', 'Something went wrong');
+      Alert.alert("Error", error.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -56,20 +58,28 @@ function AuthScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
+          <View style={styles.logoBadge}>
+            <Ionicons name="compass-outline" size={24} color="#fff" />
+          </View>
           <Text style={styles.title}>Wanderdo</Text>
           <Text style={styles.subtitle}>
-            {isLogin ? 'Welcome Back' : 'Create Account'}
+            {isLogin ? "Welcome back" : "Create your account"}
           </Text>
         </View>
 
         <View style={styles.form}>
           {!isLogin && (
             <View style={styles.inputContainer}>
-              <Ionicons name="person-outline" size={20} color="#6b7280" style={styles.inputIcon} />
+              <Ionicons
+                name="person-outline"
+                size={20}
+                color="#6b7280"
+                style={styles.inputIcon}
+              />
               <TextInput
                 style={styles.input}
                 placeholder="Full Name"
@@ -82,7 +92,12 @@ function AuthScreen() {
           )}
 
           <View style={styles.inputContainer}>
-            <Ionicons name="mail-outline" size={20} color="#6b7280" style={styles.inputIcon} />
+            <Ionicons
+              name="mail-outline"
+              size={20}
+              color="#6b7280"
+              style={styles.inputIcon}
+            />
             <TextInput
               style={styles.input}
               placeholder="Email Address"
@@ -96,7 +111,12 @@ function AuthScreen() {
           </View>
 
           <View style={styles.inputContainer}>
-            <Ionicons name="lock-closed-outline" size={20} color="#6b7280" style={styles.inputIcon} />
+            <Ionicons
+              name="lock-closed-outline"
+              size={20}
+              color="#6b7280"
+              style={styles.inputIcon}
+            />
             <TextInput
               style={[styles.input, { flex: 1 }]}
               placeholder="Password"
@@ -108,7 +128,7 @@ function AuthScreen() {
             />
             <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
               <Ionicons
-                name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                name={showPassword ? "eye-outline" : "eye-off-outline"}
                 size={20}
                 color="#6b7280"
               />
@@ -124,7 +144,7 @@ function AuthScreen() {
               <ActivityIndicator color="white" />
             ) : (
               <Text style={styles.submitButtonText}>
-                {isLogin ? 'Sign In' : 'Create Account'}
+                {isLogin ? "Sign In" : "Create Account"}
               </Text>
             )}
           </TouchableOpacity>
@@ -133,14 +153,16 @@ function AuthScreen() {
             style={styles.switchButton}
             onPress={() => {
               setIsLogin(!isLogin);
-              setName('');
-              setEmail('');
-              setPassword('');
+              setName("");
+              setEmail("");
+              setPassword("");
             }}
             disabled={loading}
           >
             <Text style={styles.switchText}>
-              {isLogin ? "Don't have an account? Sign Up" : 'Already have an account? Sign In'}
+              {isLogin
+                ? "Don't have an account? Sign Up"
+                : "Already have an account? Sign In"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -152,46 +174,58 @@ function AuthScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f3f4f6',
+    backgroundColor: "#fff7ed",
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     paddingHorizontal: 24,
   },
   header: {
-    alignItems: 'center',
-    marginBottom: 40,
+    alignItems: "center",
+    marginBottom: 32,
+  },
+  logoBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: "#f97316",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 12,
   },
   title: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    color: '#2563eb',
-    marginBottom: 8,
+    fontSize: 34,
+    fontWeight: "800",
+    color: "#111827",
+    marginBottom: 6,
   },
   subtitle: {
-    fontSize: 20,
-    color: '#1f2937',
+    fontSize: 16,
+    color: "#6b7280",
+    fontWeight: "500",
   },
   form: {
-    backgroundColor: 'white',
-    borderRadius: 16,
+    backgroundColor: "white",
+    borderRadius: 20,
     padding: 24,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: "#fde68a",
   },
   inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderRadius: 12,
+    borderColor: "#fed7aa",
+    borderRadius: 14,
     paddingHorizontal: 12,
-    marginBottom: 16,
-    backgroundColor: '#f9fafb',
+    marginBottom: 14,
+    backgroundColor: "#fff7ed",
   },
   inputIcon: {
     marginRight: 8,
@@ -199,27 +233,28 @@ const styles = StyleSheet.create({
   input: {
     paddingVertical: 12,
     fontSize: 16,
-    color: '#1f2937',
+    color: "#1f2937",
   },
   submitButton: {
-    backgroundColor: '#2563eb',
+    backgroundColor: "#f97316",
     paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
+    borderRadius: 14,
+    alignItems: "center",
     marginTop: 8,
   },
   submitButtonText: {
-    color: 'white',
+    color: "white",
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   switchButton: {
     marginTop: 16,
-    alignItems: 'center',
+    alignItems: "center",
   },
   switchText: {
-    color: '#2563eb',
+    color: "#f97316",
     fontSize: 14,
+    fontWeight: "600",
   },
 });
 

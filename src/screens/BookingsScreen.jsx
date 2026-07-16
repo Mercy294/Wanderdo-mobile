@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,92 +6,122 @@ import {
   FlatList,
   ActivityIndicator,
   TouchableOpacity,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "../context/AuthContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const mockBookings = [
-  {
-    id: 1,
-    experience: { title: 'Cooking Class in Tuscany' },
-    date: '2026-07-15',
-    time: '10:00 AM',
-    participants: 2,
-    total: 178,
-    status: 'confirmed',
-  },
-  {
-    id: 2,
-    experience: { title: 'Football Training Session' },
-    date: '2026-07-20',
-    time: '8:00 AM',
-    participants: 1,
-    total: 65,
-    status: 'pending',
-  },
-];
+const API_URL = "http://192.168.29.246:3001/api";
 
-function BookingsScreen() {
+const STATUS_COLORS = {
+  confirmed: { bg: "#d1fae5", text: "#065f46" },
+  pending: { bg: "#fef3c7", text: "#92400e" },
+  cancelled: { bg: "#fee2e2", text: "#991b1b" },
+  completed: { bg: "#dbeafe", text: "#1e40af" },
+};
+
+export default function BookingsScreen() {
+  const { user } = useAuth();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setTimeout(() => {
-      setBookings(mockBookings);
-      setLoading(false);
-    }, 1000);
+    const loadBookings = async () => {
+      try {
+        const stored = await AsyncStorage.getItem("bookings");
+        const localBookings = stored ? JSON.parse(stored) : [];
+
+        const token = await AsyncStorage.getItem("token");
+        const res = await fetch(`${API_URL}/bookings`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        const remoteBookings = Array.isArray(data) ? data : [];
+
+        setBookings([...localBookings, ...remoteBookings]);
+      } catch {
+        const stored = await AsyncStorage.getItem("bookings");
+        setBookings(stored ? JSON.parse(stored) : []);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadBookings();
   }, []);
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'confirmed': return '#10b981';
-      case 'pending': return '#f59e0b';
-      case 'cancelled': return '#ef4444';
-      case 'completed': return '#3b82f6';
-      default: return '#6b7280';
-    }
-  };
-
-  if (loading) {
+  if (loading)
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#2563eb" />
-      </View>
+      <ActivityIndicator
+        size="large"
+        color="#f97316"
+        style={{ flex: 1, marginTop: 60 }}
+      />
     );
-  }
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <Ionicons name="ticket-outline" size={22} color="#f97316" />
         <Text style={styles.title}>My Bookings</Text>
-        <Text style={styles.subtitle}>{bookings.length} bookings</Text>
+        <Text style={styles.count}>{bookings.length}</Text>
       </View>
 
       {bookings.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Ionicons name="calendar-outline" size={64} color="#d1d5db" />
+        <View style={styles.empty}>
+          <Ionicons name="calendar-outline" size={64} color="#e5e7eb" />
           <Text style={styles.emptyTitle}>No bookings yet</Text>
+          <Text style={styles.emptySubtitle}>
+            Book an experience and it'll show up here.
+          </Text>
         </View>
       ) : (
         <FlatList
           data={bookings}
-          renderItem={({ item }) => (
-            <View style={styles.bookingCard}>
-              <Text style={styles.bookingTitle}>{item.experience.title}</Text>
-              <View style={styles.bookingDetails}>
-                <Text style={styles.detailText}>📅 {item.date}</Text>
-                <Text style={styles.detailText}>⏰ {item.time}</Text>
-                <Text style={styles.detailText}>👤 {item.participants} participants</Text>
-                <Text style={styles.detailText}>💰 ${item.total}</Text>
+          keyExtractor={(item) => item.id?.toString()}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => {
+            const status = item.status || "pending";
+            const colors = STATUS_COLORS[status] || STATUS_COLORS.pending;
+            return (
+              <View style={styles.card}>
+                <View style={styles.cardTop}>
+                  <Text style={styles.cardTitle} numberOfLines={2}>
+                    {item.experience_title || item.experience?.title}
+                  </Text>
+                  <View style={[styles.badge, { backgroundColor: colors.bg }]}>
+                    <Text style={[styles.badgeText, { color: colors.text }]}>
+                      {status.charAt(0).toUpperCase() + status.slice(1)}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.detailRow}>
+                  <Ionicons name="calendar-outline" size={14} color="#6b7280" />
+                  <Text style={styles.detailText}>
+                    {" "}
+                    {item.date || item.booking_date}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Ionicons name="time-outline" size={14} color="#6b7280" />
+                  <Text style={styles.detailText}>
+                    {" "}
+                    {item.time || item.booking_time}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Ionicons name="people-outline" size={14} color="#6b7280" />
+                  <Text style={styles.detailText}>
+                    {" "}
+                    {item.participants}{" "}
+                    {item.participants > 1 ? "guests" : "guest"}
+                  </Text>
+                </View>
+                <View style={styles.cardFooter}>
+                  <Text style={styles.total}>${item.total}</Text>
+                </View>
               </View>
-              <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
-                <Text style={[styles.statusText, { color: getStatusColor(item.status) }]}>
-                  {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
-                </Text>
-              </View>
-            </View>
-          )}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.listContent}
+            );
+          }}
         />
       )}
     </View>
@@ -99,80 +129,68 @@ function BookingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f3f4f6',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  container: { flex: 1, backgroundColor: "#f9fafb" },
   header: {
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 12,
-    backgroundColor: 'white',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1f2937',
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#6b7280',
-    marginTop: 4,
-  },
-  listContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     padding: 16,
+    backgroundColor: "white",
+    borderBottomWidth: 1,
+    borderBottomColor: "#f3f4f6",
   },
-  bookingCard: {
-    backgroundColor: 'white',
-    borderRadius: 12,
+  title: { fontSize: 20, fontWeight: "bold", color: "#111827", flex: 1 },
+  count: { fontSize: 13, color: "#9ca3af", fontWeight: "600" },
+  list: { padding: 16 },
+  card: {
+    backgroundColor: "white",
+    borderRadius: 16,
     padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#f3f4f6",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
-    elevation: 2,
   },
-  bookingTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 8,
+  cardTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 12,
+    gap: 8,
   },
-  bookingDetails: {
-    gap: 4,
+  cardTitle: { fontSize: 15, fontWeight: "700", color: "#111827", flex: 1 },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  badgeText: { fontSize: 12, fontWeight: "600" },
+  detailRow: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
+  detailText: { fontSize: 13, color: "#6b7280" },
+  cardFooter: {
+    marginTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#f3f4f6",
+    paddingTop: 10,
+    alignItems: "flex-end",
   },
-  detailText: {
-    fontSize: 14,
-    color: '#6b7280',
-  },
-  statusBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginTop: 8,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  emptyContainer: {
+  total: { fontSize: 18, fontWeight: "bold", color: "#111827" },
+  empty: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32,
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#1f2937',
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#111827",
     marginTop: 16,
   },
+  emptySubtitle: {
+    fontSize: 14,
+    color: "#6b7280",
+    marginTop: 6,
+    textAlign: "center",
+  },
 });
-
-export default BookingsScreen;

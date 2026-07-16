@@ -1,112 +1,302 @@
-import { useState, useRef, useEffect } from 'react';
-import { Compass, Heart, Search, Plus, User as UserIcon, Ticket, LogOut, ChevronDown } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "../context/AuthContext";
 
-interface HeaderProps {
-  search: string;
-  setSearch: (v: string) => void;
-  favoritesCount: number;
-  onHostClick: () => void;
-  onLogoClick: () => void;
-  onAuthClick: () => void;
-  onBookingsClick: () => void;
-}
-
-export default function Header({ search, setSearch, favoritesCount, onHostClick, onLogoClick, onAuthClick, onBookingsClick }: HeaderProps) {
+export default function Header({
+  search,
+  setSearch,
+  favoritesCount,
+  onHostClick,
+  onLogoClick,
+  onAuthClick,
+  onBookingsClick,
+}) {
   const { user, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
 
-  const displayName = (user?.user_metadata?.name as string) || user?.email?.split('@')[0] || 'Account';
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
+  const displayName =
+    user?.user_metadata?.name || user?.email?.split("@")[0] || "Account";
 
   return (
-    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
-        <button onClick={onLogoClick} className="flex items-center gap-2 shrink-0">
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center text-white">
-            <Compass className="w-5 h-5" />
-          </span>
-          <span className="font-extrabold text-xl tracking-tight text-gray-900 hidden sm:block">
-            Wander<span className="text-orange-500">do</span>
-          </span>
-        </button>
+    <View style={styles.header}>
+      <View style={styles.headerGlow} />
+      <View style={styles.headerInner}>
+        <TouchableOpacity
+          style={styles.brandButton}
+          onPress={onLogoClick}
+          activeOpacity={0.9}
+        >
+          <View style={styles.logoBadge}>
+            <Ionicons name="compass-outline" size={18} color="#fff" />
+          </View>
+          <Text style={styles.brandText}>
+            Wander<Text style={styles.brandAccent}>do</Text>
+          </Text>
+        </TouchableOpacity>
 
-        <div className="flex-1 max-w-xl mx-auto relative">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
+        <View style={styles.searchWrap}>
+          <Ionicons name="search-outline" size={16} color="#f97316" />
+          <TextInput
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search experiences, places, hosts..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-full bg-gray-100 focus:bg-white border border-transparent focus:border-orange-300 focus:ring-2 focus:ring-orange-100 outline-none text-sm transition"
+            onChangeText={setSearch}
+            placeholder="Search experiences..."
+            placeholderTextColor="#9ca3af"
+            style={styles.searchInput}
           />
-        </div>
+        </View>
 
-        <button
-          onClick={onHostClick}
-          className="hidden md:inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 hover:text-orange-600 transition"
+        <TouchableOpacity
+          style={styles.pillButton}
+          onPress={onHostClick}
+          activeOpacity={0.85}
         >
-          <Plus className="w-4 h-4" /> Become a host
-        </button>
+          <Ionicons name="sparkles-outline" size={14} color="#fff" />
+          <Text style={styles.pillText}>Host</Text>
+        </TouchableOpacity>
 
-        <button
-          onClick={() => document.getElementById('saved')?.scrollIntoView({ behavior: 'smooth' })}
-          className="relative p-2 rounded-full hover:bg-gray-100 transition"
-          aria-label="Saved experiences"
+        <TouchableOpacity
+          style={styles.iconButton}
+          onPress={onHostClick}
+          activeOpacity={0.8}
         >
-          <Heart className="w-5 h-5 text-gray-700" />
-          {favoritesCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-orange-500 text-white text-[10px] flex items-center justify-center font-bold">
-              {favoritesCount}
-            </span>
-          )}
-        </button>
+          <Ionicons name="add-circle-outline" size={18} color="#f97316" />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.iconButton}
+          onPress={() => onBookingsClick()}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="heart-outline" size={18} color="#111827" />
+          {favoritesCount > 0 && <View style={styles.badge} />}
+        </TouchableOpacity>
 
         {user ? (
-          <div className="relative" ref={menuRef}>
-            <button
-              onClick={() => setMenuOpen((o) => !o)}
-              className="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full border border-gray-200 hover:shadow-sm transition"
-            >
-              <span className="w-7 h-7 rounded-full bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center text-white text-sm font-bold uppercase">
-                {displayName.charAt(0)}
-              </span>
-              <ChevronDown className="w-4 h-4 text-gray-500" />
-            </button>
-            {menuOpen && (
-              <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50">
-                <div className="px-4 py-2 border-b border-gray-50">
-                  <p className="text-sm font-bold text-gray-900 truncate">{displayName}</p>
-                  <p className="text-xs text-gray-500 truncate">{user.email}</p>
-                </div>
-                <button onClick={() => { setMenuOpen(false); onBookingsClick(); }} className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
-                  <Ticket className="w-4 h-4" /> My bookings
-                </button>
-                <button onClick={() => { setMenuOpen(false); document.getElementById('saved')?.scrollIntoView({ behavior: 'smooth' }); }} className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
-                  <Heart className="w-4 h-4" /> Saved experiences
-                </button>
-                <button onClick={() => { setMenuOpen(false); signOut(); }} className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 border-t border-gray-50 mt-1">
-                  <LogOut className="w-4 h-4" /> Log out
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <button
-            onClick={onAuthClick}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold transition"
+          <TouchableOpacity
+            style={styles.accountButton}
+            onPress={() => setMenuOpen((open) => !open)}
+            activeOpacity={0.9}
           >
-            <UserIcon className="w-4 h-4" /> <span className="hidden sm:inline">Sign in</span>
-          </button>
+            <View style={styles.accountAvatar}>
+              <Text style={styles.accountInitial}>
+                {displayName.charAt(0).toUpperCase()}
+              </Text>
+            </View>
+            {menuOpen && (
+              <View style={styles.dropdown}>
+                <Text style={styles.dropdownTitle}>{displayName}</Text>
+                <TouchableOpacity
+                  style={styles.dropdownItem}
+                  onPress={() => {
+                    setMenuOpen(false);
+                    onBookingsClick();
+                  }}
+                >
+                  <Ionicons name="calendar-outline" size={16} color="#6b7280" />
+                  <Text style={styles.dropdownText}>My bookings</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.dropdownItem}
+                  onPress={() => {
+                    setMenuOpen(false);
+                    signOut();
+                  }}
+                >
+                  <Ionicons name="log-out-outline" size={16} color="#ef4444" />
+                  <Text style={[styles.dropdownText, styles.dropdownDanger]}>
+                    Log out
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.authButton}
+            onPress={onAuthClick}
+            activeOpacity={0.9}
+          >
+            <Ionicons name="person-outline" size={16} color="#fff" />
+            <Text style={styles.authText}>Sign in</Text>
+          </TouchableOpacity>
         )}
-      </div>
-    </header>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    backgroundColor: "#fff7ed",
+    borderBottomWidth: 1,
+    borderBottomColor: "#fed7aa",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    position: "relative",
+    overflow: "hidden",
+  },
+  headerGlow: {
+    position: "absolute",
+    top: -20,
+    right: -30,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: "rgba(249, 115, 22, 0.12)",
+  },
+  headerInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  brandButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingRight: 4,
+  },
+  logoBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: "#f97316",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  brandText: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#111827",
+  },
+  brandAccent: {
+    color: "#f97316",
+  },
+  searchWrap: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "#fed7aa",
+    marginHorizontal: 4,
+  },
+  searchInput: {
+    flex: 1,
+    marginLeft: 6,
+    fontSize: 14,
+    color: "#111827",
+    paddingVertical: 0,
+  },
+  pillButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#111827",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  pillText: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  iconButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 999,
+    backgroundColor: "#fff",
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#fde68a",
+    position: "relative",
+  },
+  badge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#f97316",
+  },
+  accountButton: {
+    position: "relative",
+  },
+  accountAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: "#f97316",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  accountInitial: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 15,
+  },
+  authButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#111827",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  authText: {
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  dropdown: {
+    position: "absolute",
+    top: 46,
+    right: 0,
+    width: 170,
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: "#f3f4f6",
+    shadowColor: "#000",
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    zIndex: 10,
+  },
+  dropdownTitle: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#111827",
+    marginBottom: 6,
+    paddingHorizontal: 6,
+  },
+  dropdownItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
+  },
+  dropdownText: {
+    color: "#374151",
+    fontSize: 13,
+  },
+  dropdownDanger: {
+    color: "#ef4444",
+  },
+});
